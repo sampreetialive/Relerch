@@ -67,5 +67,5 @@ static/
 
 ## Team
 
-Sampreeti Ghosh
+Sampreeti Ghosh || Pixel Pioneers
 Built for FAST-BATCH Hackathon.
