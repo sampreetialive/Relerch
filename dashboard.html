@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relerch — Find what matters. Faster.</title>
+  <link rel="icon" href="static/images/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- EB Garamond = brand + headings, Instrument Sans = interface, DM Mono = small labels -->
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>document.documentElement.dataset.theme = localStorage.getItem("relerch.theme") || "light";</script>
+  <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <div class="brand">
+      <img class="brand-logo" src="static/images/logo.png" alt="">
+      <span class="brand-name">Relerch</span>
+      <button class="icon-btn collapse-btn" id="collapseBtn" aria-label="Collapse sidebar"><i data-lucide="panel-left-close"></i></button>
+    </div>
+
+    <nav class="nav" id="nav">
+      <button class="nav-item" data-view="dashboard"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button>
+      <button class="nav-item" data-view="results"><i data-lucide="search"></i><span>Search Results</span></button>
+      <button class="nav-item" data-view="files"><i data-lucide="folder-open"></i><span>My Files</span><em class="nav-count" id="navCount">0</em></button>
+      <button class="nav-item" data-view="history"><i data-lucide="history"></i><span>Search History</span></button>
+      <button class="nav-item" data-view="settings"><i data-lucide="settings-2"></i><span>Settings</span></button>
+    </nav>
+
+    <div class="side-block">
+      <p class="side-label">Folders</p>
+      <div id="sideFolders" class="side-folders"></div>
+    </div>
+
+    <p class="side-tagline">Find what matters. Faster.</p>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open menu"><i data-lucide="menu"></i></button>
+      <form class="searchbar" id="searchForm" role="search">
+        <i data-lucide="search"></i>
+        <input id="searchInput" type="search" placeholder="Search your documents…" autocomplete="off" maxlength="300" aria-label="Search your documents">
+        <kbd>/</kbd>
+      </form>
+      <div class="topbar-stat" id="topStat">0 documents indexed</div>
+    </header>
+
+    <div class="content">
+
+      <!-- ---------- DASHBOARD ---------- -->
+      <section class="view" id="view-dashboard" aria-labelledby="h-dashboard">
+        <div class="page-head">
+          <h1 id="h-dashboard">Find what matters. <em>Faster.</em></h1>
+          <p>Drop in a folder or documents, then search inside all of them at once.</p>
+        </div>
+
+        <div class="dash-grid">
+          <div class="upload-card" id="dropCard">
+            <div class="mini-stack" aria-hidden="true">
+              <div class="doc d1"><i></i><i></i><i></i></div>
+              <div class="doc d2"><i></i><i></i><i></i></div>
+              <div class="doc d3"><i></i><i></i><i></i></div>
+            </div>
+            <h2>Upload Files</h2>
+            <p>Drag and drop files or a folder here, or choose below.<br><span class="muted">Supported formats: .txt · .pdf · .docx</span></p>
+            <div class="btn-row">
+              <button class="btn primary" id="pickFolder"><i data-lucide="folder-plus"></i>Select Folder</button>
+              <button class="btn" id="pickFiles"><i data-lucide="file-up"></i>Upload Files</button>
+            </div>
+          </div>
+
+          <div class="stat-col">
+            <div class="stat"><span class="stat-label">Total documents</span><strong id="statTotal">0</strong></div>
+            <div class="stat"><span class="stat-label">Indexed documents</span><strong id="statIndexed">0</strong></div>
+            <div class="stat"><span class="stat-label">Searchable words</span><strong id="statTerms">0</strong></div>
+          </div>
+        </div>
+
+        <div class="section-head"><h3>Folders <span class="pill" id="folderCount">0</span></h3></div>
+        <div class="folder-grid" id="dashFolders"></div>
+
+        <div class="two-col">
+          <div>
+            <div class="section-head"><h3>Recent searches</h3><button class="link" data-goto="history">View all</button></div>
+            <div class="panel" id="recentSearches"></div>
+          </div>
+          <div>
+            <div class="section-head"><h3>Recently added</h3><button class="link" data-goto="files">View all</button></div>
+            <div class="panel" id="recentDocs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- SEARCH RESULTS ---------- -->
+      <section class="view" id="view-results" hidden aria-labelledby="h-results">
+        <div class="page-head">
+          <h1 id="h-results">Search Results</h1>
+          <p id="resultsMeta">Search for a word or an "exact phrase" to see ranked results.</p>
+        </div>
+        <div class="result-tools" id="resultTools">
+          <label>Type <select id="typeFilter"><option value="all">All formats</option><option value="txt">TXT</option><option value="pdf">PDF</option><option value="docx">DOCX</option></select></label>
+          <label>Sort <select id="sortFilter"><option value="relevance">Relevance</option><option value="name">Name</option><option value="recent">Recently added</option></select></label>
+          <label>Minimum match <select id="minFilter"><option value="0">Any</option><option value="25">25%+</option><option value="50">50%+</option><option value="75">75%+</option></select></label>
+        </div>
+        <div id="answerPanel" class="answer-panel" hidden></div>
+        <div id="resultsList" class="results" aria-live="polite"></div>
+      </section>
+
+      <!-- ---------- MY FILES ---------- -->
+      <section class="view" id="view-files" hidden aria-labelledby="h-files">
+        <div class="page-head row">
+          <div><h1 id="h-files">My Files</h1><p id="filesMeta"></p></div>
+          <div class="btn-row">
+            <button class="btn" id="addFolder2"><i data-lucide="folder-plus"></i>Add folder</button>
+            <button class="btn" id="addFiles2"><i data-lucide="file-up"></i>Add files</button>
+            <button class="btn danger" id="clearLibrary"><i data-lucide="trash-2"></i>Clear library</button>
+          </div>
+        </div>
+        <div class="section-head"><h3>Folders <span class="pill" id="folderCount2">0</span></h3><button class="link" id="showAllFiles" hidden>Show all files</button></div>
+        <div class="folder-grid" id="filesFolders"></div>
+        <div class="section-head"><h3 id="tableTitle">Documents</h3></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Name</th><th>Path</th><th>Size</th><th>Added</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead>
+            <tbody id="filesBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ---------- HISTORY ---------- -->
+      <section class="view" id="view-history" hidden aria-labelledby="h-history">
+        <div class="page-head row">
+          <div><h1 id="h-history">Search History</h1><p>Your recent searches, saved with your document library. Click one to run it again.</p></div>
+          <button class="btn" id="clearHistory"><i data-lucide="eraser"></i>Clear history</button>
+        </div>
+        <div class="panel" id="historyList"></div>
+      </section>
+
+      <!-- ---------- SETTINGS ---------- -->
+      <section class="view" id="view-settings" hidden aria-labelledby="h-settings">
+        <div class="page-head"><h1 id="h-settings">Settings</h1><p>A few simple preferences.</p></div>
+        <div class="settings">
+          <div class="panel set-row">
+            <div><h4>Theme</h4><p>Choose how Relerch looks.</p></div>
+            <div class="seg" role="group" aria-label="Theme">
+              <button data-theme-set="light"><i data-lucide="sun"></i>Light</button>
+              <button data-theme-set="dark"><i data-lucide="moon"></i>Dark</button>
+            </div>
+          </div>
+          <div class="panel set-row">
+            <div><h4>Upload limit</h4><p id="limitText">Each file can be up to 5 MB.</p></div>
+          </div>
+          <div class="panel set-row">
+            <div><h4>Supported formats</h4><p>Supported: <span class="mono">.txt · .pdf · .docx</span>. PDF and DOCX text is extracted locally; scanned PDFs require OCR.</p></div>
+          </div>
+          <div class="panel set-row">
+            <div><h4>Search history</h4><p>Remove the searches saved in this browser session.</p></div>
+            <button class="btn" id="clearHistory2"><i data-lucide="eraser"></i>Clear</button>
+          </div>
+          <div class="panel set-row">
+            <div><h4>About Relerch</h4><p>Version 3.0. Your document index and extracted text persist in a local SQLite database until you remove them.</p></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- hidden pickers -->
+<input type="file" id="fileInput" accept=".txt,.pdf,.docx,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
+<input type="file" id="folderInput" webkitdirectory multiple hidden>
+
+<!-- full-window drop hint -->
+<div class="drop-hint" id="dropHint" hidden><div><i data-lucide="download"></i><p>Drop to add to Relerch</p></div></div>
+
+<!-- ============ UPLOAD ANIMATION ============ -->
+<div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="Importing documents">
+  <div class="up-card" id="upCard" data-state="pre">
+    <div class="stage">
+      <div class="stack" aria-hidden="true">
+        <div class="doc d1"><i></i><i></i><i></i></div>
+        <div class="doc d2"><i></i><i></i><i></i></div>
+        <div class="doc d3"><i></i><i></i><i></i></div>
+      </div>
+      <div class="folder" aria-hidden="true">
+        <div class="f-back"></div>
+        <div class="f-docs">
+          <div class="doc fd fd1"><i></i><i></i><i></i></div>
+          <div class="doc fd fd2"><i></i><i></i><i></i></div>
+          <div class="doc fd fd3"><i></i><i></i><i></i></div>
+        </div>
+        <div class="f-front">
+          <img src="static/images/logo.png" alt="">
+          <div><b>Imported</b><span id="impCount">0 files</span></div>
+        </div>
+      </div>
+    </div>
+    <h2 id="upTitle">Uploading Files</h2>
+    <p id="upSub" class="up-sub"></p>
+    <div class="progress" aria-hidden="true"><span id="upBar"></span></div>
+    <ul class="up-notes" id="upNotes"></ul>
+    <button class="btn primary" id="upDone" hidden>Done</button>
+  </div>
+</div>
+
+<!-- ============ PREVIEW DIALOG ============ -->
+<dialog id="preview" aria-labelledby="pvTitle">
+  <header class="pv-head">
+    <div><h2 id="pvTitle"></h2><p id="pvPath" class="mono"></p></div>
+    <button class="icon-btn" id="pvClose" aria-label="Close preview"><i data-lucide="x"></i></button>
+  </header>
+  <div class="pv-body" id="pvBody"></div>
+  <footer class="pv-foot"><button class="btn" id="pvToggle">Show full document</button></footer>
+</dialog>
+
+<!-- confirm dialog -->
+<dialog id="confirm" aria-labelledby="cfTitle">
+  <h2 id="cfTitle">Clear the whole library?</h2>
+  <p>This removes every document and its search index. It can't be undone.</p>
+  <div class="btn-row end"><button class="btn" id="cfNo">Cancel</button><button class="btn danger solid" id="cfYes">Clear library</button></div>
+</dialog>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="static/js/backend.js"></script>
+<script src="static/js/script.js"></script>
+</body>
+</html>
